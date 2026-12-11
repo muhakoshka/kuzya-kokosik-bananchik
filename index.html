@@ -1,0 +1,2397 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Кузя, Бананчик и Кокосик</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+    body {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: linear-gradient(180deg, #fff6ee 0%, #f5e1cf 100%);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      color: #5c4036;
+      padding: 16px;
+    }
+    .game-card {
+      position: relative;
+      background: #ffffff;
+      border-radius: 28px;
+      padding: 22px;
+      box-shadow: 0 18px 40px rgba(92, 64, 54, 0.14);
+      max-width: 840px;
+      width: 100%;
+      text-align: center;
+      overflow: hidden;
+    }
+    h1 { font-size: 26px; margin-bottom: 6px; }
+    .subtitle { font-size: 14px; color: #8c6b5e; margin-bottom: 14px; }
+
+    /* Screens */
+    .screen { display: none; }
+    .screen.active { display: block; }
+
+    /* Main Menu */
+    .menu-box {
+      padding: 12px 12px 22px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+    }
+    .menu-preview {
+      width: 100%;
+      max-width: 640px;
+      height: 250px;
+      border-radius: 22px;
+      background: linear-gradient(180deg, #fff9f3 0%, #f9e9da 100%);
+      border: 3px solid #f3d7c3;
+      cursor: pointer;
+      display: block;
+    }
+    .preview-hint {
+      font-size: 13px;
+      color: #9c7a6c;
+      margin-top: -6px;
+    }
+    .menu-buttons {
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+      width: 100%;
+      max-width: 320px;
+    }
+    .menu-btn {
+      border: none;
+      background: #f2857e;
+      color: #fff;
+      font-weight: 700;
+      font-size: 17px;
+      padding: 13px 22px;
+      border-radius: 16px;
+      cursor: pointer;
+      transition: transform 0.12s, background 0.2s, box-shadow 0.2s;
+      box-shadow: 0 6px 14px rgba(242, 133, 126, 0.3);
+    }
+    .menu-btn:hover { background: #e46e66; transform: translateY(-2px); }
+    .menu-btn:active { transform: translateY(1px); }
+    .menu-btn.secondary {
+      background: #fff1e8;
+      color: #6e5248;
+      border: 2px solid #f0d3c0;
+      box-shadow: none;
+    }
+    .menu-btn.secondary:hover { background: #fae3d4; }
+
+    /* Settings & Levels Panel */
+    .panel-box {
+      max-width: 480px;
+      margin: 14px auto;
+      background: #fff8f2;
+      border: 2px solid #f3d7c3;
+      border-radius: 22px;
+      padding: 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      text-align: left;
+    }
+    .setting-row {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .setting-header {
+      display: flex;
+      justify-content: space-between;
+      font-weight: 700;
+      font-size: 15px;
+    }
+    input[type="range"] {
+      width: 100%;
+      accent-color: #f2857e;
+      cursor: pointer;
+      height: 8px;
+    }
+
+    /* Levels List */
+    .levels-list {
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      max-height: 310px;
+      overflow-y: auto;
+      padding-right: 4px;
+    }
+    .level-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 11px 15px;
+      border-radius: 14px;
+      background: #ffffff;
+      border: 2px solid #f2dfd1;
+      font-size: 14px;
+      font-weight: 700;
+    }
+    .level-item.unlocked {
+      border-color: #f2857e;
+      background: #fff2ef;
+    }
+    .level-item.current {
+      background: #f2857e;
+      color: #ffffff;
+      border-color: #e46e66;
+    }
+    .level-badge {
+      font-size: 12px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: rgba(92, 64, 54, 0.08);
+    }
+    .level-item.current .level-badge {
+      background: rgba(255, 255, 255, 0.25);
+    }
+
+    /* Game HUD & Canvas */
+    .top-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 10px;
+      flex-wrap: wrap;
+    }
+    .top-bar-group {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+    .mini-btn {
+      border: none;
+      background: #fff1e8;
+      color: #6e5248;
+      border: 2px solid #f0d3c0;
+      font-weight: 700;
+      font-size: 14px;
+      padding: 7px 13px;
+      border-radius: 12px;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+    .mini-btn:hover { background: #fae3d4; }
+    .mini-btn.active-pause {
+      background: #f2857e;
+      color: #fff;
+      border-color: #e46e66;
+    }
+    .hud {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      background: #fff4ec;
+      padding: 10px 18px;
+      border-radius: 16px;
+      margin-bottom: 12px;
+      font-weight: 700;
+      font-size: 15px;
+      flex-wrap: wrap;
+    }
+    .bar-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .bar-bg {
+      width: 130px;
+      height: 14px;
+      background: #ead5c7;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .bar-fill {
+      height: 100%;
+      width: 50%;
+      background: linear-gradient(90deg, #f48c94, #f26470);
+      transition: width 0.2s ease;
+    }
+    .canvas-wrap {
+      position: relative;
+      width: 100%;
+    }
+    canvas#gameCanvas {
+      width: 100%;
+      height: auto;
+      border-radius: 20px;
+      background: linear-gradient(180deg, #fff9f3 0%, #f9e9da 100%);
+      border: 3px solid #f3d7c3;
+      cursor: pointer;
+      display: block;
+    }
+    /* Pause & Ready Overlays */
+    .canvas-overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(255, 246, 238, 0.86);
+      backdrop-filter: blur(3px);
+      border-radius: 20px;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      padding: 20px;
+    }
+    .canvas-overlay.visible {
+      display: flex;
+    }
+    .overlay-title {
+      font-size: 26px;
+      font-weight: 800;
+      color: #5c4036;
+    }
+    .overlay-sub {
+      font-size: 15px;
+      color: #7d5d51;
+      max-width: 420px;
+    }
+    .controls {
+      margin-top: 14px;
+      display: flex;
+      justify-content: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .action-btn {
+      border: none;
+      background: #f2857e;
+      color: #fff;
+      font-weight: 700;
+      font-size: 15px;
+      padding: 10px 20px;
+      border-radius: 14px;
+      cursor: pointer;
+      transition: transform 0.1s, background 0.2s;
+    }
+    .action-btn:hover { background: #e46e66; transform: translateY(-1px); }
+    .hint { margin-top: 10px; font-size: 13px; color: #8c6b5e; }
+  </style>
+</head>
+<body>
+  <div class="game-card">
+    <!-- ================= SCREEN 1: MAIN MENU (RESTING & PETTING ROOM) ================= -->
+    <div id="menuScreen" class="screen active">
+      <div class="menu-box">
+        <h1 id="menuTitle">🐾 Кузя, Бананчик и Кокосик</h1>
+        <p class="subtitle" id="menuSubtitle">Котики отдыхают вместе на розовом коврике — погладьте их перед игрой!</p>
+
+        <canvas id="previewCanvas" class="menu-preview" width="640" height="250"></canvas>
+        <p class="preview-hint" id="previewHint">✨ Нажмите на любого котика на коврике, чтобы погладить его и услышать мурчание</p>
+
+        <div class="menu-buttons">
+          <button class="menu-btn" id="playBtn">▶️ Играть</button>
+          <button class="menu-btn secondary" id="levelsBtn">🏆 Уровни и очки</button>
+          <button class="menu-btn secondary" id="settingsBtn">⚙️ Настройки</button>
+          <button class="menu-btn secondary" id="langBtn">🌐 Язык: Русский</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ================= SCREEN 2: LEVELS & POINTS ================= -->
+    <div id="levelsScreen" class="screen">
+      <h1 id="levelsTitle">🏆 Уровни и очки</h1>
+      <p class="subtitle" id="levelsSubtitle">Набирайте очки мурчания, чтобы открывать новые уровни и радовать котиков!</p>
+
+      <div class="panel-box">
+        <div class="setting-header">
+          <span id="currentScoreSummary">Ваши очки: 0</span>
+          <span id="currentLevelSummary">Текущий уровень: 1</span>
+        </div>
+        <div class="levels-list" id="levelsList"></div>
+      </div>
+
+      <button class="menu-btn" id="backFromLevelsBtn">⬅️ Назад</button>
+    </div>
+
+    <!-- ================= SCREEN 3: SETTINGS ================= -->
+    <div id="settingsScreen" class="screen">
+      <h1 id="settingsTitle">⚙️ Настройки звука</h1>
+      <p class="subtitle" id="settingsSubtitle">Отрегулируйте громкость мурчания и фоновой мелодии</p>
+
+      <div class="panel-box">
+        <div class="setting-row">
+          <div class="setting-header">
+            <span id="purrVolLabel">🐱 Звук мурчания</span>
+            <span id="purrVolVal">70%</span>
+          </div>
+          <input type="range" id="purrSlider" min="0" max="100" value="70" />
+          <button class="mini-btn" id="testPurrBtn" style="align-self: flex-start;">🔊 Проверить мурчание</button>
+        </div>
+
+        <div class="setting-row">
+          <div class="setting-header">
+            <span id="musicVolLabel">🎵 Громкость музыки</span>
+            <span id="musicVolVal">40%</span>
+          </div>
+          <input type="range" id="musicSlider" min="0" max="100" value="40" />
+        </div>
+      </div>
+
+      <button class="menu-btn" id="backFromSettingsBtn">⬅️ Назад</button>
+    </div>
+
+    <!-- ================= SCREEN 4: GAME ================= -->
+    <div id="gameScreen" class="screen">
+      <div class="top-bar">
+        <div class="top-bar-group">
+          <button class="mini-btn" id="menuBackBtn">🏠 Меню</button>
+          <button class="mini-btn" id="pauseBtn">⏸️ Пауза</button>
+        </div>
+        <h1 id="gameTitle" style="font-size: 20px; margin: 0;">🐾 Кузя, Бананчик и Кокосик</h1>
+        <div class="top-bar-group">
+          <button class="mini-btn" id="inGameLevelsBtn">🏆 Уровни</button>
+          <button class="mini-btn" id="inGameSettingsBtn">⚙️</button>
+        </div>
+      </div>
+      <p class="subtitle" id="gameSubtitle">Ловите сердечки ❤️, водичку 💧 и вкусняшки 🐟 для Бананчика и гладьте котиков!</p>
+
+      <div class="hud">
+        <div><span id="scoreLabel">Очки:</span> <span id="score">0</span> / <span id="nextLevelTarget">1000</span></div>
+        <div class="bar-wrap">
+          <span id="comfortLabel">Уют:</span>
+          <div class="bar-bg"><div class="bar-fill" id="comfortBar"></div></div>
+          <span id="comfortText">50%</span>
+        </div>
+        <div><span id="levelLabel">Уровень:</span> <span id="level">1</span></div>
+      </div>
+
+      <div class="canvas-wrap">
+        <canvas id="gameCanvas" width="800" height="460"></canvas>
+
+        <!-- Pause Overlay -->
+        <div id="pauseOverlay" class="canvas-overlay">
+          <div class="overlay-title" id="pauseOverlayTitle">⏸️ Игра на паузе</div>
+          <p class="overlay-sub" id="pauseOverlaySub">Котики спокойно дремлют и ждут, когда вы вернётесь.</p>
+          <button class="menu-btn" id="resumeBtn">▶️ Продолжить игру</button>
+        </div>
+      </div>
+
+      <div class="controls">
+        <button class="action-btn" id="petAllBtn">🤗 Погладить всех троих (+25)</button>
+        <button class="action-btn" id="resetBtn">🔄 Начать заново</button>
+      </div>
+      <p class="hint" id="gameHint">Кликайте по падающим предметам, чтобы передать их Бананчику, или гладьте котиков!</p>
+    </div>
+  </div>
+
+  <script>
+    // ================= LEVEL PROGRESSION TABLE =================
+    const LEVEL_THRESHOLDS = [
+      { level: 1, minScore: 0, nextScore: 1000 },
+      { level: 2, minScore: 1000, nextScore: 2000 },
+      { level: 3, minScore: 2000, nextScore: 5000 },
+      { level: 4, minScore: 5000, nextScore: 10000 },
+      { level: 5, minScore: 10000, nextScore: 20000 },
+      { level: 6, minScore: 20000, nextScore: 35000 },
+      { level: 7, minScore: 35000, nextScore: 50000 },
+      { level: 8, minScore: 50000, nextScore: 75000 },
+      { level: 9, minScore: 75000, nextScore: 100000 },
+      { level: 10, minScore: 100000, nextScore: null }
+    ];
+
+    function getLevelInfo(pts) {
+      let current = LEVEL_THRESHOLDS[0];
+      for (let i = 0; i < LEVEL_THRESHOLDS.length; i++) {
+        if (pts >= LEVEL_THRESHOLDS[i].minScore) {
+          current = LEVEL_THRESHOLDS[i];
+        } else {
+          break;
+        }
+      }
+      return current;
+    }
+
+    // ================= LOCALIZATION =================
+    let lang = "ru";
+    const i18n = {
+      ru: {
+        pageTitle: "Кузя, Бананчик и Кокосик",
+        title: "🐾 Кузя, Бананчик и Кокосик",
+        menuSubtitle: "Котики отдыхают вместе на розовом коврике — погладьте их перед игрой!",
+        previewHint: "✨ Нажмите на любого котика на коврике, чтобы погладить его и услышать мурчание",
+        playBtn: "▶️ Играть",
+        levelsBtn: "🏆 Уровни и очки",
+        settingsBtn: "⚙️ Настройки",
+        langBtn: "🌐 Язык: Русский",
+        levelsTitle: "🏆 Уровни и очки",
+        levelsSubtitle: "Набирайте очки мурчания, чтобы открывать новые уровни и радовать котиков!",
+        backBtn: "⬅️ Назад",
+        settingsTitle: "⚙️ Настройки звука",
+        settingsSubtitle: "Отрегулируйте громкость мурчания и фоновой мелодии",
+        purrVolLabel: "🐱 Звук мурчания",
+        testPurrBtn: "🔊 Проверить мурчание",
+        musicVolLabel: "🎵 Громкость музыки",
+        menuBackBtn: "🏠 Меню",
+        pauseBtn: "⏸️ Пауза",
+        resumeTopBtn: "▶️ Продолжить",
+        inGameLevelsBtn: "🏆 Уровни",
+        gameSubtitle: "Ловите сердечки ❤️, водичку 💧 и вкусняшки 🐟 для Бананчика и гладьте котиков!",
+        scoreLabel: "Очки:",
+        comfortLabel: "Уют:",
+        levelLabel: "Уровень:",
+        pauseOverlayTitle: "⏸️ Игра на паузе",
+        pauseOverlaySub: "Котики спокойно дремлют и ждут, когда вы вернётесь.",
+        resumeBtn: "▶️ Продолжить игру",
+        petAllBtn: "🤗 Погладить всех троих (+25)",
+        resetBtn: "🔄 Начать заново",
+        gameHint: "Кликайте по падающим предметам, чтобы передать их Бананчику, или гладьте котиков!",
+        cats: { kuzya: "Кузя", bananchik: "Бананчик", kokosik: "Кокосик" },
+        items: { heart: "+50 Мур!", water: "+75 Водичка!", fish: "+100 Вкусняшка!", yarn: "+60 Игра!" },
+        purrText: "Мур-мур! ❤️",
+        levelUpBanner: "🎉 УРОВЕНЬ {lvl}! Все котики счастливы!",
+        scoreSummary: "Ваши очки: {s}",
+        levelSummary: "Текущий уровень: {l}",
+        lvlTransition: "{a} → {b} уровень",
+        lvlMax: "{a} уровень (Максимум)",
+        ptsNeeded: "{n} очков",
+        badgeCurrent: "Текущий",
+        badgeDone: "Пройден ✓",
+        badgeLocked: "Закрыт"
+      },
+      en: {
+        pageTitle: "Kuzya, Bananchik & Kokosik",
+        title: "🐾 Kuzya, Bananchik & Kokosik",
+        menuSubtitle: "The kitties are resting together on the pink rug — pet them before starting!",
+        previewHint: "✨ Click any kitty on the rug to pet them and hear them purr",
+        playBtn: "▶️ Play",
+        levelsBtn: "🏆 Levels & Points",
+        settingsBtn: "⚙️ Settings",
+        langBtn: "🌐 Language: English",
+        levelsTitle: "🏆 Levels & Points",
+        levelsSubtitle: "Collect purr points to unlock new levels and make all three kitties celebrate!",
+        backBtn: "⬅️ Back",
+        settingsTitle: "⚙️ Sound Settings",
+        settingsSubtitle: "Adjust purring volume and cozy background music",
+        purrVolLabel: "🐱 Purr Volume",
+        testPurrBtn: "🔊 Test Purr",
+        musicVolLabel: "🎵 Music Volume",
+        menuBackBtn: "🏠 Menu",
+        pauseBtn: "⏸️ Pause",
+        resumeTopBtn: "▶️ Resume",
+        inGameLevelsBtn: "🏆 Levels",
+        gameSubtitle: "Catch hearts ❤️, water 💧 & treats 🐟 for Bananchik and pet the kitties!",
+        scoreLabel: "Points:",
+        comfortLabel: "Cozy:",
+        levelLabel: "Level:",
+        pauseOverlayTitle: "⏸️ Game Paused",
+        pauseOverlaySub: "The kitties are napping peacefully while waiting for you.",
+        resumeBtn: "▶️ Resume Game",
+        petAllBtn: "🤗 Pet All Three (+25)",
+        resetBtn: "🔄 Restart",
+        gameHint: "Click falling items to give them to Bananchik, or click the cats to pet them!",
+        cats: { kuzya: "Kuzya", bananchik: "Bananchik", kokosik: "Kokosik" },
+        items: { heart: "+50 Purr!", water: "+75 Water!", fish: "+100 Treat!", yarn: "+60 Play!" },
+        purrText: "Purr-purr! ❤️",
+        levelUpBanner: "🎉 LEVEL {lvl}! All kitties celebrate!",
+        scoreSummary: "Your points: {s}",
+        levelSummary: "Current level: {l}",
+        lvlTransition: "Level {a} → {b}",
+        lvlMax: "Level {a} (Max)",
+        ptsNeeded: "{n} pts",
+        badgeCurrent: "Current",
+        badgeDone: "Completed ✓",
+        badgeLocked: "Locked"
+      }
+    };
+
+    function applyLanguage() {
+      const t = i18n[lang];
+      document.title = t.pageTitle;
+      document.getElementById("menuTitle").textContent = t.title;
+      document.getElementById("menuSubtitle").textContent = t.menuSubtitle;
+      document.getElementById("previewHint").textContent = t.previewHint;
+      document.getElementById("playBtn").textContent = t.playBtn;
+      document.getElementById("levelsBtn").textContent = t.levelsBtn;
+      document.getElementById("settingsBtn").textContent = t.settingsBtn;
+      document.getElementById("langBtn").textContent = t.langBtn;
+      document.getElementById("levelsTitle").textContent = t.levelsTitle;
+      document.getElementById("levelsSubtitle").textContent = t.levelsSubtitle;
+      document.getElementById("backFromLevelsBtn").textContent = t.backBtn;
+      document.getElementById("settingsTitle").textContent = t.settingsTitle;
+      document.getElementById("settingsSubtitle").textContent = t.settingsSubtitle;
+      document.getElementById("purrVolLabel").textContent = t.purrVolLabel;
+      document.getElementById("testPurrBtn").textContent = t.testPurrBtn;
+      document.getElementById("musicVolLabel").textContent = t.musicVolLabel;
+      document.getElementById("backFromSettingsBtn").textContent = t.backBtn;
+      document.getElementById("menuBackBtn").textContent = t.menuBackBtn;
+      document.getElementById("pauseBtn").textContent = isPaused ? t.resumeTopBtn : t.pauseBtn;
+      document.getElementById("inGameLevelsBtn").textContent = t.inGameLevelsBtn;
+      document.getElementById("gameTitle").textContent = t.title;
+      document.getElementById("gameSubtitle").textContent = t.gameSubtitle;
+      document.getElementById("scoreLabel").textContent = t.scoreLabel;
+      document.getElementById("comfortLabel").textContent = t.comfortLabel;
+      document.getElementById("levelLabel").textContent = t.levelLabel;
+      document.getElementById("pauseOverlayTitle").textContent = t.pauseOverlayTitle;
+      document.getElementById("pauseOverlaySub").textContent = t.pauseOverlaySub;
+      document.getElementById("resumeBtn").textContent = t.resumeBtn;
+      document.getElementById("petAllBtn").textContent = t.petAllBtn;
+      document.getElementById("resetBtn").textContent = t.resetBtn;
+      document.getElementById("gameHint").textContent = t.gameHint;
+      renderLevelsList();
+    }
+
+    function renderLevelsList() {
+      const t = i18n[lang];
+      const info = getLevelInfo(score);
+      document.getElementById("currentScoreSummary").textContent = t.scoreSummary.replace("{s}", score);
+      document.getElementById("currentLevelSummary").textContent = t.levelSummary.replace("{l}", info.level);
+
+      const list = document.getElementById("levelsList");
+      list.innerHTML = "";
+
+      LEVEL_THRESHOLDS.forEach(item => {
+        const div = document.createElement("div");
+        const isCurrent = item.level === info.level;
+        const isPassed = item.nextScore !== null && score >= item.nextScore;
+        div.className = "level-item" + (isCurrent ? " current" : isPassed ? " unlocked" : "");
+
+        const leftText = item.nextScore !== null
+          ? t.lvlTransition.replace("{a}", item.level).replace("{b}", item.level + 1)
+          : t.lvlMax.replace("{a}", item.level);
+
+        const rightPoints = item.nextScore !== null
+          ? t.ptsNeeded.replace("{n}", item.nextScore.toLocaleString("ru-RU"))
+          : t.ptsNeeded.replace("{n}", item.minScore.toLocaleString("ru-RU") + "+");
+
+        const badge = isCurrent ? t.badgeCurrent : isPassed ? t.badgeDone : t.badgeLocked;
+
+        div.innerHTML = `
+          <span>${leftText}</span>
+          <span style="display:flex;align-items:center;gap:10px;">
+            <span>${rightPoints}</span>
+            <span class="level-badge">${badge}</span>
+          </span>
+        `;
+        list.appendChild(div);
+      });
+    }
+
+    // ================= WEB AUDIO API (PURR, LEVEL UP & COZY MUSIC) =================
+    let audioCtx = null;
+    let purrVolume = 0.7;
+    let musicVolume = 0.4;
+    let musicInterval = null;
+    let noteIndex = 0;
+
+    function initAudio() {
+      if (!audioCtx) {
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      }
+      if (audioCtx.state === "suspended") {
+        audioCtx.resume();
+      }
+    }
+
+    function playPurrSound() {
+      if (purrVolume <= 0.01) return;
+      initAudio();
+      const now = audioCtx.currentTime;
+      const duration = 0.65;
+
+      const osc = audioCtx.createOscillator();
+      const lfo = audioCtx.createOscillator();
+      const lfoGain = audioCtx.createGain();
+      const mainGain = audioCtx.createGain();
+      const filter = audioCtx.createBiquadFilter();
+
+      osc.type = "sawtooth";
+      osc.frequency.setValueAtTime(28, now);
+      osc.frequency.linearRampToValueAtTime(32, now + duration * 0.5);
+      osc.frequency.linearRampToValueAtTime(26, now + duration);
+
+      lfo.type = "sine";
+      lfo.frequency.setValueAtTime(25, now);
+      lfoGain.gain.setValueAtTime(0.45, now);
+
+      filter.type = "lowpass";
+      filter.frequency.setValueAtTime(160, now);
+
+      mainGain.gain.setValueAtTime(0.001, now);
+      mainGain.gain.linearRampToValueAtTime(purrVolume * 0.35, now + 0.08);
+      mainGain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+
+      lfo.connect(lfoGain);
+      lfoGain.connect(mainGain.gain);
+      osc.connect(filter);
+      filter.connect(mainGain);
+      mainGain.connect(audioCtx.destination);
+
+      osc.start(now);
+      lfo.start(now);
+      osc.stop(now + duration);
+      lfo.stop(now + duration);
+    }
+
+    function playLevelUpChime() {
+      if (purrVolume <= 0.01 && musicVolume <= 0.01) return;
+      initAudio();
+      const vol = Math.max(purrVolume, musicVolume) * 0.18;
+      const notes = [523.25, 659.25, 783.99, 1046.50];
+      notes.forEach((freq, idx) => {
+        const now = audioCtx.currentTime + idx * 0.09;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = "triangle";
+        osc.frequency.setValueAtTime(freq, now);
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.linearRampToValueAtTime(vol, now + 0.03);
+        gain.gain.exponentialRampToValueAtTime(0.0008, now + 0.35);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(now);
+        osc.stop(now + 0.38);
+      });
+    }
+
+    const melodyNotes = [523.25, 659.25, 783.99, 659.25, 587.33, 698.46, 880.00, 698.46, 523.25, 659.25, 783.99, 1046.50, 783.99, 659.25, 587.33, 493.88];
+
+    function playMusicNote() {
+      if (musicVolume <= 0.01 || isPaused) return;
+      initAudio();
+      const now = audioCtx.currentTime;
+      const freq = melodyNotes[noteIndex % melodyNotes.length];
+      noteIndex++;
+
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(freq, now);
+
+      gain.gain.setValueAtTime(0.001, now);
+      gain.gain.linearRampToValueAtTime(musicVolume * 0.12, now + 0.04);
+      gain.gain.exponentialRampToValueAtTime(0.0008, now + 0.55);
+
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+
+      osc.start(now);
+      osc.stop(now + 0.58);
+    }
+
+    function startMusicLoop() {
+      if (musicInterval) return;
+      musicInterval = setInterval(playMusicNote, 520);
+    }
+
+    // ================= NAVIGATION, PAUSE & SETTINGS =================
+    let previousScreen = "menuScreen";
+    let isPaused = false;
+    let wasPausedBeforeSubscreen = false;
+
+    function setPaused(paused) {
+      isPaused = paused;
+      const overlay = document.getElementById("pauseOverlay");
+      const btn = document.getElementById("pauseBtn");
+      if (isPaused) {
+        overlay.classList.add("visible");
+        btn.classList.add("active-pause");
+        btn.textContent = i18n[lang].resumeTopBtn;
+      } else {
+        overlay.classList.remove("visible");
+        btn.classList.remove("active-pause");
+        btn.textContent = i18n[lang].pauseBtn;
+      }
+    }
+
+    function showScreen(screenId) {
+      document.querySelectorAll(".screen").forEach(s => s.classList.remove("active"));
+      document.getElementById(screenId).classList.add("active");
+    }
+
+    document.getElementById("playBtn").addEventListener("click", () => {
+      initAudio();
+      startMusicLoop();
+      setPaused(false);
+      showScreen("gameScreen");
+    });
+
+    document.getElementById("pauseBtn").addEventListener("click", () => {
+      setPaused(!isPaused);
+    });
+
+    document.getElementById("resumeBtn").addEventListener("click", () => {
+      setPaused(false);
+    });
+
+    document.getElementById("levelsBtn").addEventListener("click", () => {
+      previousScreen = "menuScreen";
+      renderLevelsList();
+      showScreen("levelsScreen");
+    });
+
+    document.getElementById("inGameLevelsBtn").addEventListener("click", () => {
+      previousScreen = "gameScreen";
+      wasPausedBeforeSubscreen = isPaused;
+      setPaused(true);
+      renderLevelsList();
+      showScreen("levelsScreen");
+    });
+
+    document.getElementById("backFromLevelsBtn").addEventListener("click", () => {
+      showScreen(previousScreen);
+      if (previousScreen === "gameScreen" && !wasPausedBeforeSubscreen) {
+        setPaused(false);
+      }
+    });
+
+    document.getElementById("settingsBtn").addEventListener("click", () => {
+      previousScreen = "menuScreen";
+      showScreen("settingsScreen");
+    });
+
+    document.getElementById("inGameSettingsBtn").addEventListener("click", () => {
+      previousScreen = "gameScreen";
+      wasPausedBeforeSubscreen = isPaused;
+      setPaused(true);
+      showScreen("settingsScreen");
+    });
+
+    document.getElementById("backFromSettingsBtn").addEventListener("click", () => {
+      showScreen(previousScreen);
+      if (previousScreen === "gameScreen" && !wasPausedBeforeSubscreen) {
+        setPaused(false);
+      }
+    });
+
+    document.getElementById("menuBackBtn").addEventListener("click", () => {
+      setPaused(false);
+      showScreen("menuScreen");
+    });
+
+    document.getElementById("langBtn").addEventListener("click", () => {
+      lang = lang === "ru" ? "en" : "ru";
+      applyLanguage();
+    });
+
+    const purrSlider = document.getElementById("purrSlider");
+    const purrVolVal = document.getElementById("purrVolVal");
+    purrSlider.addEventListener("input", () => {
+      purrVolume = purrSlider.value / 100;
+      purrVolVal.textContent = purrSlider.value + "%";
+    });
+    document.getElementById("testPurrBtn").addEventListener("click", () => {
+      playPurrSound();
+    });
+
+    const musicSlider = document.getElementById("musicSlider");
+    const musicVolVal = document.getElementById("musicVolVal");
+    musicSlider.addEventListener("input", () => {
+      musicVolume = musicSlider.value / 100;
+      musicVolVal.textContent = musicSlider.value + "%";
+      initAudio();
+      startMusicLoop();
+    });
+
+    // ================= CAT SPRITE RENDERER =================
+    function renderCatSprite(targetCtx, cat, t, scale = 1, showName = true, restingMode = false) {
+      const breathe = Math.sin(t * 0.05 + cat.x) * 3;
+      const bounce = cat.celebrate > 0
+        ? Math.abs(Math.sin(cat.celebrate * 0.35)) * 18
+        : cat.purr > 0
+          ? Math.sin(cat.purr * 0.5) * 6
+          : 0;
+
+      targetCtx.save();
+      targetCtx.translate(cat.x, cat.y - bounce);
+      targetCtx.scale(scale, scale);
+
+      // Tail
+      targetCtx.lineWidth = 16;
+      targetCtx.lineCap = "round";
+      if (cat.id === "kuzya") {
+        targetCtx.strokeStyle = "#5a5f66";
+        targetCtx.beginPath();
+        targetCtx.moveTo(55, 25);
+        targetCtx.quadraticCurveTo(95, 30 + Math.sin(t * 0.06) * 12, 85, -5);
+        targetCtx.stroke();
+      } else if (cat.id === "bananchik") {
+        targetCtx.strokeStyle = "#737880";
+        targetCtx.beginPath();
+        targetCtx.moveTo(-62, 34);
+        targetCtx.quadraticCurveTo(0, 56, 62, 36);
+        targetCtx.stroke();
+      } else if (cat.id === "kokosik") {
+        targetCtx.strokeStyle = "#e8a26b";
+        targetCtx.beginPath();
+        targetCtx.moveTo(55, 25);
+        targetCtx.quadraticCurveTo(95, 15 + Math.cos(t * 0.06) * 12, 80, -15);
+        targetCtx.stroke();
+      }
+
+      // Body (loaf / lying pose)
+      targetCtx.beginPath();
+      targetCtx.ellipse(0, 12 - breathe * 0.5, cat.id === "bananchik" ? 68 : 60, 42 + breathe * 0.5, 0, 0, Math.PI * 2);
+      if (cat.id === "kuzya") targetCtx.fillStyle = "#5a5f66";
+      else if (cat.id === "bananchik") targetCtx.fillStyle = "#ffffff";
+      else targetCtx.fillStyle = "#faf0e4";
+      targetCtx.fill();
+
+      // Fur patches
+      if (cat.id === "kuzya") {
+        targetCtx.fillStyle = "#ffffff";
+        targetCtx.beginPath();
+        targetCtx.moveTo(-22, -13);
+        targetCtx.quadraticCurveTo(0, 32, 22, -13);
+        targetCtx.fill();
+      } else if (cat.id === "bananchik") {
+        targetCtx.fillStyle = "#737880";
+        targetCtx.beginPath();
+        targetCtx.ellipse(0, -10, 48, 22, 0, Math.PI, Math.PI * 2);
+        targetCtx.fill();
+      }
+
+      // Tucked paws
+      const pawColor = cat.id === "kokosik" ? "#faf0e4" : "#ffffff";
+      targetCtx.fillStyle = pawColor;
+      targetCtx.beginPath();
+      targetCtx.ellipse(-20, 44, 15, 8, 0, 0, Math.PI * 2);
+      targetCtx.ellipse(20, 44, 15, 8, 0, 0, Math.PI * 2);
+      targetCtx.fill();
+
+      // Head
+      targetCtx.beginPath();
+      targetCtx.arc(0, -48 - breathe, 42, 0, Math.PI * 2);
+      if (cat.id === "kuzya") targetCtx.fillStyle = "#5a5f66";
+      else if (cat.id === "bananchik") targetCtx.fillStyle = "#ffffff";
+      else targetCtx.fillStyle = "#faf0e4";
+      targetCtx.fill();
+
+      // Head markings
+      if (cat.id === "bananchik") {
+        targetCtx.fillStyle = "#737880";
+        targetCtx.beginPath();
+        targetCtx.arc(0, -48 - breathe, 42, Math.PI * 1.08, Math.PI * 1.92);
+        targetCtx.fill();
+      } else if (cat.id === "kokosik") {
+        targetCtx.fillStyle = "rgba(242, 184, 133, 0.65)";
+        targetCtx.beginPath();
+        targetCtx.ellipse(0, -44 - breathe, 23, 17, 0, 0, Math.PI * 2);
+        targetCtx.fill();
+      } else if (cat.id === "kuzya") {
+        targetCtx.fillStyle = "#ffffff";
+        targetCtx.beginPath();
+        targetCtx.ellipse(0, -36 - breathe, 14, 10, 0, 0, Math.PI * 2);
+        targetCtx.fill();
+      }
+
+      // Ears
+      const earColor = cat.id === "kuzya" ? "#5a5f66" : cat.id === "bananchik" ? "#737880" : "#e89a5d";
+      targetCtx.fillStyle = earColor;
+      targetCtx.beginPath();
+      targetCtx.moveTo(-36, -68 - breathe);
+      targetCtx.lineTo(-42, -108 - breathe);
+      targetCtx.lineTo(-10, -82 - breathe);
+      targetCtx.fill();
+
+      targetCtx.beginPath();
+      targetCtx.moveTo(36, -68 - breathe);
+      targetCtx.lineTo(42, -108 - breathe);
+      targetCtx.lineTo(10, -82 - breathe);
+      targetCtx.fill();
+
+      // Eyes (happy squint when purring, celebrating, or resting peacefully)
+      const isHappy = cat.purr > 0 || cat.celebrate > 0 || restingMode || (cat.id === "bananchik");
+      if (isHappy) {
+        targetCtx.strokeStyle = "#4d5157";
+        targetCtx.lineWidth = 3;
+        targetCtx.beginPath();
+        if (cat.celebrate > 0 || cat.purr > 0) {
+          // Joyful upward arches ^_^
+          targetCtx.arc(-15, -46 - breathe, 8, 1.15 * Math.PI, 1.85 * Math.PI);
+          targetCtx.stroke();
+          targetCtx.beginPath();
+          targetCtx.arc(15, -46 - breathe, 8, 1.15 * Math.PI, 1.85 * Math.PI);
+          targetCtx.stroke();
+        } else {
+          // Peaceful sleeping curves
+          targetCtx.arc(-15, -50 - breathe, 8, 0.15 * Math.PI, 0.85 * Math.PI);
+          targetCtx.stroke();
+          targetCtx.beginPath();
+          targetCtx.arc(15, -50 - breathe, 8, 0.15 * Math.PI, 0.85 * Math.PI);
+          targetCtx.stroke();
+        }
+      } else {
+        targetCtx.fillStyle = cat.id === "kokosik" ? "#7fb5e6" : "#d8d26e";
+        targetCtx.beginPath();
+        targetCtx.ellipse(-15, -50 - breathe, 6.5, 7.5, 0, 0, Math.PI * 2);
+        targetCtx.ellipse(15, -50 - breathe, 6.5, 7.5, 0, 0, Math.PI * 2);
+        targetCtx.fill();
+
+        targetCtx.fillStyle = "#25292e";
+        targetCtx.beginPath();
+        targetCtx.ellipse(-15, -50 - breathe, 2.8, 5.5, 0, 0, Math.PI * 2);
+        targetCtx.ellipse(15, -50 - breathe, 2.8, 5.5, 0, 0, Math.PI * 2);
+        targetCtx.fill();
+      }
+
+      // Rosy blush when petted or celebrating
+      if (cat.purr > 0 || cat.celebrate > 0) {
+        targetCtx.fillStyle = "rgba(247, 148, 158, 0.65)";
+        targetCtx.beginPath();
+        targetCtx.ellipse(-25, -41 - breathe, 7, 4, 0, 0, Math.PI * 2);
+        targetCtx.ellipse(25, -41 - breathe, 7, 4, 0, 0, Math.PI * 2);
+        targetCtx.fill();
+      }
+
+      // Nose
+      targetCtx.fillStyle = "#f29b9b";
+      targetCtx.beginPath();
+      targetCtx.moveTo(-4, -39 - breathe);
+      targetCtx.lineTo(4, -39 - breathe);
+      targetCtx.lineTo(0, -34 - breathe);
+      targetCtx.fill();
+
+      // Name label
+      if (showName) {
+        targetCtx.fillStyle = "#6e5248";
+        targetCtx.font = "bold 16px sans-serif";
+        targetCtx.textAlign = "center";
+        targetCtx.fillText(i18n[lang].cats[cat.id], 0, 78);
+      }
+
+      targetCtx.restore();
+    }
+
+    // ================= MENU INTERACTIVE LOUNGE (PRE-GAME LYING & PETTING) =================
+    const previewCanvas = document.getElementById("previewCanvas");
+    const pCtx = previewCanvas.getContext("2d");
+
+    const loungeCats = [
+      { id: "kuzya", x: 155, y: 152, purr: 0, celebrate: 0 },
+      { id: "bananchik", x: 320, y: 155, purr: 0, celebrate: 0 },
+      { id: "kokosik", x: 485, y: 152, purr: 0, celebrate: 0 }
+    ];
+    let loungeParticles = [];
+    let lastHoverPetTime = 0;
+
+    function petLoungeCat(cat) {
+      if (cat.purr <= 10) {
+        playPurrSound();
+        loungeParticles.push({
+          x: cat.x + (Math.random() * 24 - 12),
+          y: cat.y - 78,
+          text: i18n[lang].purrText,
+          alpha: 1,
+          vy: -1.1
+        });
+      }
+      cat.purr = 35;
+    }
+
+    previewCanvas.addEventListener("click", (e) => {
+      const rect = previewCanvas.getBoundingClientRect();
+      const mx = (e.clientX - rect.left) * (previewCanvas.width / rect.width);
+      const my = (e.clientY - rect.top) * (previewCanvas.height / rect.height);
+      loungeCats.forEach(c => {
+        if (Math.hypot(mx - c.x, my - (c.y - 15)) <= 65) {
+          petLoungeCat(c);
+        }
+      });
+    });
+
+    previewCanvas.addEventListener("mousemove", (e) => {
+      const now = Date.now();
+      const rect = previewCanvas.getBoundingClientRect();
+      const mx = (e.clientX - rect.left) * (previewCanvas.width / rect.width);
+      const my = (e.clientY - rect.top) * (previewCanvas.height / rect.height);
+      loungeCats.forEach(c => {
+        if (Math.hypot(mx - c.x, my - (c.y - 15)) <= 55 && now - lastHoverPetTime > 450) {
+          lastHoverPetTime = now;
+          petLoungeCat(c);
+        }
+      });
+    });
+
+    // ================= GAMEPLAY LOGIC =================
+    const canvas = document.getElementById("gameCanvas");
+    const ctx = canvas.getContext("2d");
+
+    const scoreEl = document.getElementById("score");
+    const nextLevelTargetEl = document.getElementById("nextLevelTarget");
+    const comfortBar = document.getElementById("comfortBar");
+    const comfortText = document.getElementById("comfortText");
+    const levelEl = document.getElementById("level");
+
+    let score = 0;
+    let currentLevel = 1;
+    let comfort = 50;
+    let items = [];
+    let particles = [];
+    let spawnTimer = 0;
+    let frameCount = 0;
+
+    const cats = [
+      { id: "kuzya", x: 190, y: 285, purr: 0, celebrate: 0 },
+      { id: "bananchik", x: 400, y: 290, purr: 0, celebrate: 0 },
+      { id: "kokosik", x: 610, y: 285, purr: 0, celebrate: 0 }
+    ];
+
+    const itemTypes = [
+      { key: "heart", emoji: "❤️", points: 50, comfort: 6 },
+      { key: "water", emoji: "💧", points: 75, comfort: 8 },
+      { key: "fish", emoji: "🐟", points: 100, comfort: 10 },
+      { key: "yarn", emoji: "🧶", points: 60, comfort: 5 }
+    ];
+
+    function triggerLevelUpCelebration(newLvl) {
+      playLevelUpChime();
+      cats.forEach(c => {
+        c.celebrate = 90;
+        c.purr = 90;
+        addFloatingText(c.x, c.y - 110, "❤️✨🎉", "#e45b68");
+      });
+      const banner = i18n[lang].levelUpBanner.replace("{lvl}", newLvl);
+      addFloatingText(canvas.width / 2, 95, banner, "#d94857");
+      for (let i = 0; i < 14; i++) {
+        particles.push({
+          x: 120 + Math.random() * 560,
+          y: 120 + Math.random() * 140,
+          text: ["❤️", "✨", "🐾", "🎉"][i % 4],
+          color: "#e45b68",
+          alpha: 1,
+          vy: -1.6 - Math.random()
+        });
+      }
+    }
+
+    function updateHUD() {
+      const info = getLevelInfo(score);
+      if (info.level > currentLevel) {
+        currentLevel = info.level;
+        triggerLevelUpCelebration(currentLevel);
+      } else {
+        currentLevel = info.level;
+      }
+
+      scoreEl.textContent = score.toLocaleString("ru-RU");
+      nextLevelTargetEl.textContent = info.nextScore ? info.nextScore.toLocaleString("ru-RU") : "MAX";
+      comfort = Math.max(0, Math.min(100, comfort));
+      comfortBar.style.width = comfort + "%";
+      comfortText.textContent = Math.round(comfort) + "%";
+      levelEl.textContent = currentLevel;
+    }
+
+    function addFloatingText(x, y, text, color = "#e45b68") {
+      particles.push({ x, y, text, color, alpha: 1, vy: -1.4 });
+    }
+
+    function spawnItem() {
+      const type = itemTypes[Math.floor(Math.random() * itemTypes.length)];
+      items.push({
+        x: 90 + Math.random() * (canvas.width - 180),
+        y: -30,
+        vy: 1.9 + Math.random() * 1.4 + (currentLevel - 1) * 0.3,
+        r: 24,
+        ...type
+      });
+    }
+
+    function loop() {
+      frameCount++;
+
+      // 1. Render Interactive Lounge in Main Menu
+      if (document.getElementById("menuScreen").classList.contains("active")) {
+        pCtx.clearRect(0, 0, previewCanvas.width, previewCanvas.height);
+
+        // Pink rug
+        pCtx.fillStyle = "#f29d96";
+        pCtx.beginPath();
+        pCtx.roundRect(45, 118, 550, 108, 22);
+        pCtx.fill();
+        pCtx.strokeStyle = "#fad2ce";
+        pCtx.lineWidth = 2.5;
+        pCtx.setLineDash([7, 5]);
+        pCtx.strokeRect(55, 128, 530, 88);
+        pCtx.setLineDash([]);
+
+        loungeCats.forEach(c => {
+          if (c.purr > 0) c.purr--;
+          renderCatSprite(pCtx, c, frameCount, 0.82, true, true);
+        });
+
+        for (let i = loungeParticles.length - 1; i >= 0; i--) {
+          const p = loungeParticles[i];
+          p.y += p.vy;
+          p.alpha -= 0.022;
+          pCtx.save();
+          pCtx.globalAlpha = Math.max(0, p.alpha);
+          pCtx.fillStyle = "#e45b68";
+          pCtx.font = "bold 15px sans-serif";
+          pCtx.textAlign = "center";
+          pCtx.fillText(p.text, p.x, p.y);
+          pCtx.restore();
+          if (p.alpha <= 0) loungeParticles.splice(i, 1);
+        }
+      }
+
+      // 2. Render Active Game (only updates movement when not paused)
+      if (document.getElementById("gameScreen").classList.contains("active")) {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+        // Pink rug
+        ctx.fillStyle = "#f29d96";
+        ctx.beginPath();
+        ctx.roundRect(75, 240, 650, 165, 26);
+        ctx.fill();
+        ctx.strokeStyle = "#fad2ce";
+        ctx.lineWidth = 3;
+        ctx.setLineDash([8, 6]);
+        ctx.strokeRect(87, 252, 626, 141);
+        ctx.setLineDash([]);
+
+        cats.forEach(cat => {
+          if (!isPaused) {
+            if (cat.purr > 0) cat.purr--;
+            if (cat.celebrate > 0) cat.celebrate--;
+          }
+          renderCatSprite(ctx, cat, isPaused ? 0 : frameCount, 1, true, false);
+        });
+
+        if (!isPaused) {
+          spawnTimer++;
+          if (spawnTimer > 52) {
+            spawnItem();
+            spawnTimer = 0;
+          }
+        }
+
+        for (let i = items.length - 1; i >= 0; i--) {
+          const it = items[i];
+          if (!isPaused) it.y += it.vy;
+          ctx.font = "34px serif";
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.fillText(it.emoji, it.x, it.y);
+
+          if (!isPaused && it.y > canvas.height + 30) {
+            items.splice(i, 1);
+            comfort -= 2;
+            updateHUD();
+          }
+        }
+
+        for (let i = particles.length - 1; i >= 0; i--) {
+          const p = particles[i];
+          if (!isPaused) {
+            p.y += p.vy;
+            p.alpha -= 0.018;
+          }
+          ctx.save();
+          ctx.globalAlpha = Math.max(0, p.alpha);
+          ctx.fillStyle = p.color;
+          ctx.font = "bold 18px sans-serif";
+          ctx.textAlign = "center";
+          ctx.fillText(p.text, p.x, p.y);
+          ctx.restore();
+          if (p.alpha <= 0) particles.splice(i, 1);
+        }
+      }
+
+      requestAnimationFrame(loop);
+    }
+
+    canvas.addEventListener("click", (e) => {
+      if (isPaused) return;
+      initAudio();
+      startMusicLoop();
+      const rect = canvas.getBoundingClientRect();
+      const scaleX = canvas.width / rect.width;
+      const scaleY = canvas.height / rect.height;
+      const mx = (e.clientX - rect.left) * scaleX;
+      const my = (e.clientY - rect.top) * scaleY;
+
+      for (let i = items.length - 1; i >= 0; i--) {
+        const it = items[i];
+        if (Math.hypot(mx - it.x, my - it.y) <= it.r + 14) {
+          score += it.points;
+          comfort += it.comfort;
+          cats[1].purr = 25;
+          playPurrSound();
+          addFloatingText(it.x, it.y, i18n[lang].items[it.key]);
+          items.splice(i, 1);
+          updateHUD();
+          return;
+        }
+      }
+
+      cats.forEach(cat => {
+        if (Math.hypot(mx - cat.x, my - (cat.y - 20)) <= 65) {
+          cat.purr = 30;
+          score += 25;
+          comfort += 3;
+          playPurrSound();
+          addFloatingText(cat.x, cat.y - 95, i18n[lang].purrText, "#e46e66");
+          updateHUD();
+        }
+      });
+    });
+
+    document.getElementById("petAllBtn").addEventListener("click", () => {
+      if (isPaused) return;
+      initAudio();
+      startMusicLoop();
+      playPurrSound();
+      cats.forEach(c => {
+        c.purr = 30;
+        addFloatingText(c.x, c.y - 95, i18n[lang].purrText, "#e46e66");
+      });
+      score += 25;
+      comfort += 8;
+      updateHUD();
+    });
+
+    document.getElementById("resetBtn").addEventListener("click", () => {
+      score = 0;
+      currentLevel = 1;
+      comfort = 50;
+      items = [];
+      particles = [];
+      setPaused(false);
+      updateHUD();
+    });
+
+    applyLanguage();
+    updateHUD();
+    loop();
+  </script>
+<script>
+(function() {
+  const WARDROBE_ITEMS = [
+    { id: "none", name: "Без ничего", price: 0, icon: "❌" },
+    { id: "scarf", name: "Уютный шарфик", price: 35, icon: "🧣" },
+    { id: "round_glasses", name: "Умные очки", price: 45, icon: "🤓" },
+    { id: "cap", name: "Модная кепочка", price: 50, icon: "🧢" },
+    { id: "bowtie", name: "Галстук-бабочка", price: 40, icon: "🎀" },
+    { id: "crown", name: "Корона", price: 85, icon: "👑" }
+  ];
+
+  let coins = Number(localStorage.getItem("kbk_coins") || 50);
+  let ownedAccessories = JSON.parse(localStorage.getItem("kbk_owned") || '["none"]');
+  let equippedAccessories = JSON.parse(localStorage.getItem("kbk_equipped") || '{"kuzya":"none","bananchik":"none","kokosik":"none"}');
+
+  let selectedWardrobeCat = "kuzya";
+  let previewItem = "none";
+
+  // 1. Кнопка в главное меню
+  const menuBtns = document.querySelector(".menu-buttons");
+  if (menuBtns) {
+    const wBtn = document.createElement("button");
+    wBtn.className = "menu-btn secondary";
+    wBtn.id = "wardrobeBtn";
+    wBtn.textContent = "👒 Гардероб и примерочная";
+    menuBtns.insertBefore(wBtn, document.getElementById("settingsBtn"));
+  }
+
+  // 2. Счётчик монеток в игре
+  const hud = document.querySelector(".hud");
+  if (hud) {
+    const coinDiv = document.createElement("div");
+    coinDiv.innerHTML = '🪙 <span id="coinsHud">' + coins + '</span>';
+    hud.appendChild(coinDiv);
+  }
+
+  // 3. Экран примерочной с 3 котиками
+  const gameCard = document.querySelector(".game-card");
+  if (gameCard) {
+    const wScreen = document.createElement("div");
+    wScreen.id = "wardrobeScreen";
+    wScreen.className = "screen";
+    wScreen.innerHTML = `
+      <h1>👒 Примерочная котиков</h1>
+      <p class="subtitle">Нажмите на котика, примерьте образ и подтвердите покупку!</p>
+      <div style="font-weight:700;font-size:16px;margin-bottom:8px;">
+        Баланс: <span id="wardrobeCoins">${coins}</span> 🪙 &nbsp;|&nbsp; Выбран: <span id="selectedCatName" style="color:#e46e66;">Кузя</span>
+      </div>
+      <canvas id="wardrobeCanvas" width="640" height="230" style="width:100%;max-width:640px;height:230px;border-radius:22px;background:linear-gradient(180deg,#fff9f3 0%,#f9e9da 100%);border:3px solid #f3d7c3;cursor:pointer;display:block;margin:0 auto 12px;"></canvas>
+      <div id="wardrobeGrid" style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;max-width:640px;margin:0 auto 12px;"></div>
+      <div style="display:flex;justify-content:center;gap:10px;flex-wrap:wrap;">
+        <button class="menu-btn" id="confirmWardrobeBtn" style="padding:11px 22px;font-size:15px;">✅ Подтвердить образ</button>
+        <button class="menu-btn secondary" id="backFromWardrobeBtn" style="padding:11px 22px;font-size:15px;">⬅️ В меню</button>
+      </div>
+    `;
+    gameCard.appendChild(wScreen);
+  }
+
+  const wCanvas = document.getElementById("wardrobeCanvas");
+  const wCtx = wCanvas.getContext("2d");
+  const wardrobeCats = [
+    { id: "kuzya", x: 145, y: 145, purr: 0, celebrate: 0 },
+    { id: "bananchik", x: 320, y: 148, purr: 0, celebrate: 0 },
+    { id: "kokosik", x: 495, y: 145, purr: 0, celebrate: 0 }
+  ];
+
+  function saveWallet() {
+    localStorage.setItem("kbk_coins", coins);
+    localStorage.setItem("kbk_owned", JSON.stringify(ownedAccessories));
+    localStorage.setItem("kbk_equipped", JSON.stringify(equippedAccessories));
+    const hudEl = document.getElementById("coinsHud");
+    const wEl = document.getElementById("wardrobeCoins");
+    if (hudEl) hudEl.textContent = coins;
+    if (wEl) wEl.textContent = coins;
+  }
+
+  function addCoins(amount, x, y) {
+    coins += amount;
+    saveWallet();
+    if (x && y && typeof addFloatingText === "function") {
+      addFloatingText(x, y - 22, "+" + amount + " 🪙", "#d48806");
+    }
+  }
+
+  function updateWardrobeUI() {
+    saveWallet();
+    const catNames = { kuzya: "Кузя", bananchik: "Бананчик", kokosik: "Кокосик" };
+    document.getElementById("selectedCatName").textContent = catNames[selectedWardrobeCat];
+
+    const grid = document.getElementById("wardrobeGrid");
+    grid.innerHTML = "";
+    WARDROBE_ITEMS.forEach(item => {
+      const isOwned = ownedAccessories.includes(item.id);
+      const isTrying = previewItem === item.id;
+      const card = document.createElement("div");
+      card.style.cssText = "background:" + (isTrying ? "#fff2ef" : "#fff") + ";border:2px solid " + (isTrying ? "#f2857e" : "#f2dfd1") + ";border-radius:14px;padding:8px;cursor:pointer;transition:0.15s;";
+      card.innerHTML = `
+        <div style="font-size:24px;">${item.icon}</div>
+        <div style="font-weight:700;font-size:12px;margin:2px 0;">${item.name}</div>
+        <div style="font-size:11px;font-weight:700;color:${isOwned ? '#2e8b57' : '#d48806'};">
+          ${isOwned ? "Куплено ✓" : item.price + " 🪙"}
+        </div>
+      `;
+      card.onclick = () => {
+        previewItem = item.id;
+        const cObj = wardrobeCats.find(c => c.id === selectedWardrobeCat);
+        if (cObj) cObj.purr = 25;
+        if (typeof playPurrSound === "function") playPurrSound();
+        updateWardrobeUI();
+      };
+      grid.appendChild(card);
+    });
+
+    const confirmBtn = document.getElementById("confirmWardrobeBtn");
+    const itemObj = WARDROBE_ITEMS.find(i => i.id === previewItem);
+    const alreadyOwned = ownedAccessories.includes(previewItem);
+    const alreadyEquipped = equippedAccessories[selectedWardrobeCat] === previewItem;
+
+    if (alreadyEquipped) {
+      confirmBtn.textContent = "✅ Уже надето на котика";
+      confirmBtn.style.opacity = "0.75";
+    } else if (alreadyOwned) {
+      confirmBtn.textContent = "✅ Подтвердить и надеть";
+      confirmBtn.style.opacity = "1";
+    } else {
+      confirmBtn.textContent = `🛍️ Купить за ${itemObj.price} 🪙 и надеть`;
+      confirmBtn.style.opacity = "1";
+    }
+  }
+
+  document.getElementById("confirmWardrobeBtn").addEventListener("click", () => {
+    const itemObj = WARDROBE_ITEMS.find(i => i.id === previewItem);
+    if (!itemObj) return;
+    if (!ownedAccessories.includes(previewItem)) {
+      if (coins < itemObj.price) {
+        alert("Недостаточно монеток! Погладьте котиков или соберите предметы в игре.");
+        return;
+      }
+      coins -= itemObj.price;
+      ownedAccessories.push(previewItem);
+    }
+    equippedAccessories[selectedWardrobeCat] = previewItem;
+    const cObj = wardrobeCats.find(c => c.id === selectedWardrobeCat);
+    if (cObj) { cObj.celebrate = 50; cObj.purr = 50; }
+    if (typeof playLevelUpChime === "function") playLevelUpChime();
+    updateWardrobeUI();
+  });
+
+  wCanvas.addEventListener("click", (e) => {
+    const rect = wCanvas.getBoundingClientRect();
+    const mx = (e.clientX - rect.left) * (wCanvas.width / rect.width);
+    const my = (e.clientY - rect.top) * (wCanvas.height / rect.height);
+    wardrobeCats.forEach(c => {
+      if (Math.hypot(mx - c.x, my - (c.y - 15)) <= 65) {
+        selectedWardrobeCat = c.id;
+        previewItem = equippedAccessories[c.id] || "none";
+        c.purr = 30;
+        if (typeof playPurrSound === "function") playPurrSound();
+        updateWardrobeUI();
+      }
+    });
+  });
+
+  document.getElementById("wardrobeBtn").addEventListener("click", () => {
+    previewItem = equippedAccessories[selectedWardrobeCat] || "none";
+    updateWardrobeUI();
+    showScreen("wardrobeScreen");
+  });
+  document.getElementById("backFromWardrobeBtn").addEventListener("click", () => showScreen("menuScreen"));
+
+  // Отрисовка шарфика, круглых очков, кепочки, бабочки и короны
+  function drawAccessory(targetCtx, acc, breathe) {
+    if (!acc || acc === "none") return;
+    if (acc === "scarf") {
+      targetCtx.fillStyle = "#e85d75";
+      targetCtx.beginPath();
+      targetCtx.roundRect(-30, -14 - breathe, 60, 14, 7);
+      targetCtx.fill();
+      targetCtx.beginPath();
+      targetCtx.roundRect(10, -6 - breathe, 14, 28, 5);
+      targetCtx.fill();
+      targetCtx.strokeStyle = "#ffd166";
+      targetCtx.lineWidth = 2;
+      targetCtx.beginPath();
+      targetCtx.moveTo(11, 14 - breathe); targetCtx.lineTo(23, 14 - breathe);
+      targetCtx.moveTo(11, 18 - breathe); targetCtx.lineTo(23, 18 - breathe);
+      targetCtx.stroke();
+    } else if (acc === "round_glasses") {
+      targetCtx.strokeStyle = "#3b2f2f";
+      targetCtx.lineWidth = 2.8;
+      targetCtx.fillStyle = "rgba(255, 255, 255, 0.25)";
+      targetCtx.beginPath();
+      targetCtx.arc(-15, -49 - breathe, 11, 0, Math.PI * 2);
+      targetCtx.fill(); targetCtx.stroke();
+      targetCtx.beginPath();
+      targetCtx.arc(15, -49 - breathe, 11, 0, Math.PI * 2);
+      targetCtx.fill(); targetCtx.stroke();
+      targetCtx.beginPath();
+      targetCtx.moveTo(-4, -49 - breathe); targetCtx.lineTo(4, -49 - breathe);
+      targetCtx.moveTo(-26, -50 - breathe); targetCtx.lineTo(-36, -53 - breathe);
+      targetCtx.moveTo(26, -50 - breathe); targetCtx.lineTo(36, -53 - breathe);
+      targetCtx.stroke();
+    } else if (acc === "cap") {
+      targetCtx.fillStyle = "#4ea8de";
+      targetCtx.beginPath();
+      targetCtx.arc(0, -78 - breathe, 23, Math.PI, 0);
+      targetCtx.fill();
+      targetCtx.fillStyle = "#277da1";
+      targetCtx.beginPath();
+      targetCtx.ellipse(12, -78 - breathe, 24, 6, 0.12, 0, Math.PI * 2);
+      targetCtx.fill();
+    } else if (acc === "bowtie") {
+      targetCtx.fillStyle = "#d90429";
+      targetCtx.beginPath();
+      targetCtx.moveTo(0, -10 - breathe);
+      targetCtx.lineTo(-14, -18 - breathe);
+      targetCtx.lineTo(-14, -2 - breathe);
+      targetCtx.closePath();
+      targetCtx.moveTo(0, -10 - breathe);
+      targetCtx.lineTo(14, -18 - breathe);
+      targetCtx.lineTo(14, -2 - breathe);
+      targetCtx.closePath();
+      targetCtx.fill();
+      targetCtx.fillStyle = "#ffccd5";
+      targetCtx.beginPath();
+      targetCtx.arc(0, -10 - breathe, 4, 0, Math.PI * 2);
+      targetCtx.fill();
+    } else if (acc === "crown") {
+      targetCtx.font = "30px serif";
+      targetCtx.textAlign = "center";
+      targetCtx.fillText("👑", 0, -88 - breathe);
+}
+}
+const _origRenderCatSprite = renderCatSprite;
+renderCatSprite = function(targetCtx, cat, t, scale = 1, showName = true, restingMode = false) {
+_origRenderCatSprite(targetCtx, cat, t, scale, showName, restingMode);
+const inWardrobe = document.getElementById("wardrobeScreen")?.classList.contains("active") && targetCtx === wCtx;
+const acc = (inWardrobe && cat.id === selectedWardrobeCat) ? previewItem : equippedAccessories[cat.id];
+if (!acc || acc === "none") return;
+const breathe = Math.sin(t * 0.05 + cat.x) * 3;
+const bounce = cat.celebrate > 0 ? Math.abs(Math.sin(cat.celebrate * 0.35)) * 18 : cat.purr > 0 ? Math.sin(cat.purr * 0.5) * 6 : 0;
+targetCtx.save();
+targetCtx.translate(cat.x, cat.y - bounce);
+targetCtx.scale(scale, scale);
+drawAccessory(targetCtx, acc, breathe);
+targetCtx.restore();
+};
+let wFrame = 0;
+function wardrobeLoop() {
+wFrame++;
+if (document.getElementById("wardrobeScreen")?.classList.contains("active")) {
+wCtx.clearRect(0, 0, wCanvas.width, wCanvas.height);
+wCtx.fillStyle = "#f29d96";
+wCtx.beginPath();
+wCtx.roundRect(40, 115, 560, 95, 22);
+wCtx.fill();
+wardrobeCats.forEach(c => {
+if (c.purr > 0) c.purr--;
+if (c.celebrate > 0) c.celebrate--;
+if (c.id === selectedWardrobeCat) {
+wCtx.save();
+wCtx.strokeStyle = "#f2857e";
+wCtx.lineWidth = 4;
+wCtx.setLineDash([6, 4]);
+wCtx.beginPath();
+wCtx.ellipse(c.x, c.y + 5, 68, 72, 0, 0, Math.PI * 2);
+wCtx.stroke();
+wCtx.restore();
+}
+renderCatSprite(wCtx, c, wFrame, 0.82, true, true);
+});
+}
+requestAnimationFrame(wardrobeLoop);
+}
+wardrobeLoop();
+const _origPetLoungeCat = petLoungeCat;
+petLoungeCat = function(cat) {
+if (cat.purr <= 10) addCoins(2);
+_origPetLoungeCat(cat);
+};
+document.getElementById("petAllBtn").addEventListener("click", () => {
+if (!isPaused) addCoins(10, 400, 180);
+});
+canvas.addEventListener("click", (e) => {
+if (isPaused) return;
+const rect = canvas.getBoundingClientRect();
+const mx = (e.clientX - rect.left) * (canvas.width / rect.width);
+const my = (e.clientY - rect.top) * (canvas.height / rect.height);
+addCoins(5, mx, my);
+});
+saveWallet();
+})();
+</script>
+<script>
+(function() {
+  const MELODIES = {
+    sunny: {
+      name: "☀️ Солнечный денёк (обычная)",
+      tempo: 500,
+      wave: "sine",
+      dur: 0.45,
+      notes: [523.25, 659.25, 783.99, 659.25, 587.33, 698.46, 880.00, 698.46]
+    },
+    lullaby: {
+      name: "🌙 Ночная колыбельная (медленная)",
+      tempo: 850,
+      wave: "triangle",
+      dur: 0.80,
+      notes: [261.63, 329.63, 392.00, 329.63, 220.00, 261.63, 329.63, 293.66]
+    },
+    tygidik: {
+      name: "⚡ Ночной тыгыдык (быстрая 8-бит)",
+      tempo: 230,
+      wave: "square",
+      dur: 0.16,
+      notes: [523.25, 783.99, 659.25, 1046.50, 587.33, 880.00, 698.46, 1174.66]
+    },
+    musicbox: {
+      name: "✨ Хрустальная шкатулка (высокая)",
+      tempo: 400,
+      wave: "sine",
+      dur: 0.35,
+      notes: [1046.50, 987.77, 880.00, 783.99, 880.00, 1046.50, 1318.51, 1046.50]
+    }
+  };
+
+  let currentMelody = localStorage.getItem("kbk_melody") || "sunny";
+
+  playMusicNote = function() {
+    if (musicVolume <= 0.01) return;
+    const sScreen = document.getElementById("settingsScreen");
+    const inSettings = sScreen && sScreen.classList.contains("active");
+    if (isPaused && !inSettings) return;
+
+    initAudio();
+    const m = MELODIES[currentMelody] || MELODIES.sunny;
+    const now = audioCtx.currentTime;
+    const freq = m.notes[noteIndex % m.notes.length];
+    noteIndex++;
+
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = m.wave;
+    osc.frequency.setValueAtTime(freq, now);
+
+    const volScale = m.wave === "square" ? 0.05 : 0.15;
+    gain.gain.setValueAtTime(0.001, now);
+    gain.gain.linearRampToValueAtTime(musicVolume * volScale, now + 0.03);
+    gain.gain.exponentialRampToValueAtTime(0.0008, now + m.dur);
+
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.start(now);
+    osc.stop(now + m.dur + 0.03);
+  };
+
+  function restartSelectedMusic() {
+    if (musicInterval) clearInterval(musicInterval);
+    const m = MELODIES[currentMelody] || MELODIES.sunny;
+    musicInterval = setInterval(playMusicNote, m.tempo);
+  }
+
+  startMusicLoop = restartSelectedMusic;
+
+  const settingsBox = document.querySelector("#settingsScreen .panel-box");
+  if (settingsBox) {
+    const row = document.createElement("div");
+    row.className = "setting-row";
+
+    const header = document.createElement("div");
+    header.className = "setting-header";
+    header.innerHTML = "<span>🎶 Выбор мелодии</span>";
+
+    const select = document.createElement("select");
+    select.id = "melodySelect";
+    select.style.cssText = "padding:8px 12px;border-radius:12px;border:2px solid #f0d3c0;font-weight:700;color:#5c4036;background:#fff;cursor:pointer;";
+
+    Object.keys(MELODIES).forEach(function(key) {
+      const opt = document.createElement("option");
+      opt.value = key;
+      opt.textContent = MELODIES[key].name;
+      if (key === currentMelody) opt.selected = true;
+      select.appendChild(opt);
+    });
+
+    row.appendChild(header);
+    row.appendChild(select);
+    settingsBox.appendChild(row);
+
+    select.addEventListener("change", function(e) {
+      currentMelody = e.target.value;
+      localStorage.setItem("kbk_melody", currentMelody);
+      noteIndex = 0;
+      initAudio();
+      restartSelectedMusic();
+      playMusicNote();
+    });
+  }
+})();
+</script>
+<script>
+(function() {
+  const LAYERS = [
+    { id: "bun_b", name: "Низ булки", color: "#e6a15c", h: 14, r: 44 },
+    { id: "fish", name: "Рыбка", color: "#74b9ff", h: 11, r: 42 },
+    { id: "cheese", name: "Сырок", color: "#ffeaa7", h: 8, r: 46 },
+    { id: "shrimp", name: "Креветка", color: "#ff7675", h: 11, r: 40 },
+    { id: "mint", name: "Мята", color: "#55efc4", h: 8, r: 45 },
+    { id: "bun_t", name: "Верх булки", color: "#d98236", h: 20, r: 44, top: true }
+  ];
+
+  const GUEST_IDS = ["kuzya", "bananchik", "kokosik"];
+
+  // 1. Кнопка в главное меню
+  const menuBtns = document.querySelector(".menu-buttons");
+  if (menuBtns && !document.getElementById("burgerGameBtn")) {
+    const bBtn = document.createElement("button");
+    bBtn.className = "menu-btn secondary";
+    bBtn.id = "burgerGameBtn";
+    bBtn.textContent = "🍔 Кото-бургерная";
+    menuBtns.insertBefore(bBtn, document.getElementById("settingsBtn"));
+  }
+
+  // 2. Экран с холстом (Canvas)
+  const gameCard = document.querySelector(".game-card");
+  if (gameCard && !document.getElementById("burgerScreen")) {
+    const screen = document.createElement("div");
+    screen.id = "burgerScreen";
+    screen.className = "screen";
+    screen.innerHTML = `
+      <h1>🍔 Кото-бургерная</h1>
+      <p class="subtitle">Нажимайте на лотки внизу, чтобы собрать заказ из облачка котика!</p>
+      <div style="font-weight:700;font-size:15px;margin-bottom:8px;">
+        Заказов: <span id="bDone">0</span> &nbsp;|&nbsp; Монетки: <span id="bCoins">0</span> 🪙
+      </div>
+      <canvas id="burgerCanvas" width="640" height="360" style="width:100%;max-width:640px;height:auto;border-radius:22px;border:3px solid #f3d7c3;background:#fff9f3;cursor:pointer;display:block;margin:0 auto 12px;"></canvas>
+      <div style="display:flex;justify-content:center;gap:10px;">
+        <button class="mini-btn" id="bTrashBtn">🗑️ Выбросить со стола</button>
+        <button class="menu-btn" id="backFromBurgerBtn" style="padding:9px 20px;font-size:15px;">⬅️ В меню</button>
+      </div>
+    `;
+    gameCard.appendChild(screen);
+  }
+
+  const bCanvas = document.getElementById("burgerCanvas");
+  const bCtx = bCanvas.getContext("2d");
+
+  let guestCat = { id: "kuzya", x: 145, y: 175, purr: 0, celebrate: 0 };
+  let orderList = [];
+  let plateList = [];
+  let doneCount = 0;
+  let bStatus = "";
+  let bFrame = 0;
+
+  function updateBurgerCoins(add) {
+    let c = Number(localStorage.getItem("kbk_coins") || 0) + (add || 0);
+    localStorage.setItem("kbk_coins", c);
+    ["bCoins", "coinsHud", "wardrobeCoins"].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.textContent = c;
+    });
+  }
+
+  function nextGuest() {
+    const nextId = GUEST_IDS[Math.floor(Math.random() * GUEST_IDS.length)];
+    guestCat = { id: nextId, x: 145, y: 175, purr: 0, celebrate: 0 };
+    const mid = ["fish", "cheese", "shrimp", "mint"];
+    const len = 2 + Math.floor(Math.random() * 2);
+    orderList = ["bun_b"];
+    for (let i = 0; i < len; i++) orderList.push(mid[Math.floor(Math.random() * mid.length)]);
+    orderList.push("bun_t");
+    plateList = [];
+    bStatus = "";
+  }
+
+  function drawBurgerStack(ctx, list, cx, baseY, sc) {
+    let y = baseY;
+    list.forEach(id => {
+      const L = LAYERS.find(x => x.id === id);
+      if (!L) return;
+      const w = L.r * sc;
+      const h = L.h * sc;
+      ctx.fillStyle = L.color;
+      ctx.beginPath();
+      if (L.top) {
+        ctx.arc(cx, y, w, Math.PI, 0);
+        ctx.fill();
+        ctx.fillStyle = "#fff8dc";
+        ctx.fillRect(cx - w * 0.4, y - h * 0.55, 3 * sc, 2 * sc);
+        ctx.fillRect(cx + w * 0.2, y - h * 0.45, 3 * sc, 2 * sc);
+      } else {
+        ctx.roundRect(cx - w, y - h, w * 2, h, 6 * sc);
+        ctx.fill();
+      }
+      ctx.strokeStyle = "rgba(92,64,54,0.25)";
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+      y -= (h - 2 * sc);
+    });
+  }
+
+  function burgerLoop() {
+    bFrame++;
+    const scr = document.getElementById("burgerScreen");
+    if (scr && scr.classList.contains("active")) {
+      bCtx.clearRect(0, 0, bCanvas.width, bCanvas.height);
+
+      // Фон кухни
+      bCtx.fillStyle = "#fff5eb";
+      bCtx.fillRect(0, 0, 640, 210);
+
+      // Твой нарисованный котик за прилавком
+      if (guestCat.purr > 0) guestCat.purr--;
+      if (guestCat.celebrate > 0) guestCat.celebrate--;
+      if (typeof renderCatSprite === "function") {
+        renderCatSprite(bCtx, guestCat, bFrame, 0.9, true, false);
+      }
+
+      // Облачко заказа рядом с котиком
+      bCtx.fillStyle = "#ffffff";
+      bCtx.strokeStyle = "#f0d3c0";
+      bCtx.lineWidth = 3;
+      bCtx.beginPath();
+      bCtx.roundRect(245, 22, 130, 145, 22);
+      bCtx.fill(); bCtx.stroke();
+      bCtx.beginPath();
+      bCtx.moveTo(245, 95); bCtx.lineTo(225, 108); bCtx.lineTo(245, 118);
+      bCtx.fill(); bCtx.stroke();
+
+      drawBurgerStack(bCtx, orderList, 310, 148, 0.72);
+
+      // Деревянный прилавок / стол
+      bCtx.fillStyle = "#e8c3a5";
+      bCtx.fillRect(0, 205, 640, 155);
+      bCtx.fillStyle = "#d4a886";
+      bCtx.fillRect(0, 205, 640, 10);
+
+      // Тарелка по центру стола
+      bCtx.fillStyle = "#ffffff";
+      bCtx.beginPath();
+      bCtx.ellipse(495, 198, 72, 18, 0, 0, Math.PI * 2);
+      bCtx.fill();
+      bCtx.strokeStyle = "#dcdde1";
+      bCtx.lineWidth = 2;
+      bCtx.stroke();
+
+      drawBurgerStack(bCtx, plateList, 495, 195, 1.05);
+
+      if (bStatus) {
+        bCtx.fillStyle = "#d94857";
+        bCtx.font = "bold 17px sans-serif";
+        bCtx.textAlign = "center";
+        bCtx.fillText(bStatus, 495, 42);
+      }
+
+      // 6 лотков с ингредиентами внизу стола
+      LAYERS.forEach((L, idx) => {
+        const bx = 18 + idx * 102;
+        const by = 232;
+        bCtx.fillStyle = "#fff8f2";
+        bCtx.strokeStyle = "#c99a78";
+        bCtx.lineWidth = 2.5;
+        bCtx.beginPath();
+        bCtx.roundRect(bx, by, 94, 110, 16);
+        bCtx.fill(); bCtx.stroke();
+
+        drawBurgerStack(bCtx, [L.id], bx + 47, by + 62, 0.78);
+
+        bCtx.fillStyle = "#5c4036";
+        bCtx.font = "bold 12px sans-serif";
+        bCtx.textAlign = "center";
+        bCtx.fillText(L.name, bx + 47, by + 95);
+      });
+    }
+    requestAnimationFrame(burgerLoop);
+  }
+  burgerLoop();
+
+  bCanvas.addEventListener("click", function(e) {
+    const rect = bCanvas.getBoundingClientRect();
+    const mx = (e.clientX - rect.left) * (bCanvas.width / rect.width);
+    const my = (e.clientY - rect.top) * (bCanvas.height / rect.height);
+
+    // Погладить котика-гостя
+    if (Math.hypot(mx - guestCat.x, my - (guestCat.y - 30)) < 65) {
+      guestCat.purr = 25;
+      if (typeof playPurrSound === "function") playPurrSound();
+      return;
+    }
+
+    // Проверка нажатия на лотки
+    if (my >= 232 && my <= 342) {
+      const idx = Math.floor((mx - 18) / 102);
+      if (idx >= 0 && idx < LAYERS.length) {
+        const chosen = LAYERS[idx].id;
+        const step = plateList.length;
+
+        if (orderList[step] !== chosen) {
+          bStatus = "❌ Не тот слой! Попробуй снова";
+          plateList = [];
+          if (typeof playPurrSound === "function") playPurrSound();
+          setTimeout(() => { bStatus = ""; }, 900);
+          return;
+        }
+
+        plateList.push(chosen);
+        if (plateList.length === orderList.length) {
+          doneCount++;
+          document.getElementById("bDone").textContent = doneCount;
+          updateBurgerCoins(15);
+          guestCat.celebrate = 55;
+          guestCat.purr = 55;
+          bStatus = "😋 Мур! Вкусно! +15 🪙";
+          if (typeof playLevelUpChime === "function") playLevelUpChime();
+          setTimeout(nextGuest, 1100);
+        }
+      }
+    }
+  });
+
+  document.getElementById("bTrashBtn").addEventListener("click", () => {
+    plateList = [];
+    bStatus = "";
+  });
+
+  document.getElementById("burgerGameBtn").addEventListener("click", () => {
+    updateBurgerCoins(0);
+    nextGuest();
+    showScreen("burgerScreen");
+  });
+
+  document.getElementById("backFromBurgerBtn").addEventListener("click", () => showScreen("menuScreen"));
+})();
+</script>
+<script>
+(function() {
+  // 1. Кнопка в главное меню
+  const menuBtns = document.querySelector(".menu-buttons");
+  if (menuBtns && !document.getElementById("runnerGameBtn")) {
+    const rBtn = document.createElement("button");
+    rBtn.className = "menu-btn secondary";
+    rBtn.id = "runnerGameBtn";
+    rBtn.textContent = "🏃‍♂️ Ночной тыгыдык";
+    menuBtns.insertBefore(rBtn, document.getElementById("settingsBtn"));
+  }
+
+  // 2. Экран мини-игры
+  const gameCard = document.querySelector(".game-card");
+  if (gameCard && !document.getElementById("runnerScreen")) {
+    const screen = document.createElement("div");
+    screen.id = "runnerScreen";
+    screen.className = "screen";
+    screen.innerHTML = `
+      <h1>🏃‍♂️ Ночной тыгыдык</h1>
+      <p class="subtitle">Нажимайте на экран, чтобы прыгать через препятствия и ловить вкусняшки!</p>
+      <div style="display:flex;justify-content:center;gap:8px;margin-bottom:8px;flex-wrap:wrap;">
+        <button class="mini-btn r-cat-btn" data-cat="kuzya" style="background:#f2857e;color:#fff;">🐱 Кузя</button>
+        <button class="mini-btn r-cat-btn" data-cat="bananchik">🐈 Бананчик</button>
+        <button class="mini-btn r-cat-btn" data-cat="kokosik">🐈‍⬛ Кокосик</button>
+      </div>
+      <div style="font-weight:700;font-size:15px;margin-bottom:8px;">
+        Дистанция: <span id="rDist">0</span> м &nbsp;|&nbsp; Собрано: <span id="rRunCoins">0</span> 🪙 &nbsp;|&nbsp; Всего: <span id="rTotalCoins">0</span> 🪙
+      </div>
+      <canvas id="runnerCanvas" width="640" height="310" style="width:100%;max-width:640px;height:auto;border-radius:22px;border:3px solid #f3d7c3;background:#fff9f3;cursor:pointer;display:block;margin:0 auto 12px;"></canvas>
+      <button class="menu-btn" id="backFromRunnerBtn" style="padding:9px 22px;font-size:15px;">⬅️ В меню</button>
+    `;
+    gameCard.appendChild(screen);
+  }
+
+  const rCanvas = document.getElementById("runnerCanvas");
+  const rCtx = rCanvas.getContext("2d");
+
+  const GROUND_Y = 232;
+  let runnerCat = { id: "kuzya", x: 115, y: GROUND_Y, purr: 0, celebrate: 0 };
+  let vy = 0;
+  let isJumping = false;
+  let speed = 5.2;
+  let dist = 0;
+  let runCoins = 0;
+  let obstacles = [];
+  let bonuses = [];
+  let spawnTick = 0;
+  let rGameOver = false;
+  let rStarted = false;
+  let rFrame = 0;
+
+  function syncRunnerCoins(add) {
+    let total = Number(localStorage.getItem("kbk_coins") || 0) + (add || 0);
+    localStorage.setItem("kbk_coins", total);
+    ["rTotalCoins", "coinsHud", "wardrobeCoins", "bCoins"].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.textContent = total;
+    });
+  }
+
+  function resetRunner() {
+    runnerCat.y = GROUND_Y;
+    vy = 0;
+    isJumping = false;
+    speed = 5.2;
+    dist = 0;
+    runCoins = 0;
+    obstacles = [];
+    bonuses = [];
+    spawnTick = 0;
+    rGameOver = false;
+    rStarted = true;
+    document.getElementById("rDist").textContent = "0";
+    document.getElementById("rRunCoins").textContent = "0";
+    syncRunnerCoins(0);
+  }
+
+  function jumpCat() {
+    if (rGameOver || !rStarted) {
+      resetRunner();
+      return;
+    }
+    if (!isJumping) {
+      vy = -12.8;
+      isJumping = true;
+      runnerCat.purr = 15;
+      if (typeof playPurrSound === "function") playPurrSound();
+    }
+  }
+
+  document.querySelectorAll(".r-cat-btn").forEach(btn => {
+    btn.addEventListener("click", () => {
+      runnerCat.id = btn.dataset.cat;
+      document.querySelectorAll(".r-cat-btn").forEach(b => {
+        b.style.background = "#fff1e8";
+        b.style.color = "#6e5248";
+      });
+      btn.style.background = "#f2857e";
+      btn.style.color = "#fff";
+    });
+  });
+
+  function runnerLoop() {
+    rFrame++;
+    const scr = document.getElementById("runnerScreen");
+    if (scr && scr.classList.contains("active")) {
+      rCtx.clearRect(0, 0, rCanvas.width, rCanvas.height);
+
+      // Уютный фон комнаты (окно и плинтус)
+      rCtx.fillStyle = "#fff6ee";
+      rCtx.fillRect(0, 0, 640, 265);
+
+      const winX = 520 - ((dist * 1.5) % 720);
+      rCtx.fillStyle = "#d9f0ff";
+      rCtx.strokeStyle = "#e6c3a5";
+      rCtx.lineWidth = 4;
+      rCtx.beginPath();
+      rCtx.roundRect(winX, 35, 95, 110, 14);
+      rCtx.fill(); rCtx.stroke();
+      rCtx.beginPath();
+      rCtx.moveTo(winX + 47, 35); rCtx.lineTo(winX + 47, 145);
+      rCtx.moveTo(winX, 90); rCtx.lineTo(winX + 95, 90);
+      rCtx.stroke();
+
+      // Пол
+      rCtx.fillStyle = "#e8c3a5";
+      rCtx.fillRect(0, 265, 640, 45);
+      rCtx.fillStyle = "#d4a886";
+      rCtx.fillRect(0, 265, 640, 6);
+
+      if (rStarted && !rGameOver) {
+        dist += speed * 0.05;
+        speed = Math.min(9.5, 5.2 + dist * 0.008);
+        document.getElementById("rDist").textContent = Math.floor(dist);
+
+        // Физика прыжка
+        runnerCat.y += vy;
+        vy += 0.68;
+        if (runnerCat.y >= GROUND_Y) {
+          runnerCat.y = GROUND_Y;
+          vy = 0;
+          isJumping = false;
+        }
+
+        // Спавн препятствий и монеток
+        spawnTick++;
+        if (spawnTick > Math.max(48, 85 - speed * 3)) {
+          spawnTick = 0;
+          const obsTypes = ["👟", "📦", "🧶"];
+          obstacles.push({
+            x: 660,
+            y: 245,
+            icon: obsTypes[Math.floor(Math.random() * obsTypes.length)]
+          });
+
+          if (Math.random() > 0.25) {
+            const isFish = Math.random() > 0.65;
+            bonuses.push({
+              x: 660 + (Math.random() > 0.5 ? 0 : 75),
+              y: isFish ? 145 : 175,
+              icon: isFish ? "🐟" : "🪙",
+              val: isFish ? 5 : 2
+            });
+          }
+        }
+      }
+
+      // Отрисовка твоего котика
+      if (runnerCat.purr > 0) runnerCat.purr--;
+      if (typeof renderCatSprite === "function") {
+        renderCatSprite(rCtx, runnerCat, rFrame, 0.72, false, false);
+      }
+
+      // Препятствия
+      rCtx.font = "34px serif";
+      rCtx.textAlign = "center";
+      rCtx.textBaseline = "middle";
+      for (let i = obstacles.length - 1; i >= 0; i--) {
+        const o = obstacles[i];
+        if (rStarted && !rGameOver) o.x -= speed;
+        rCtx.fillText(o.icon, o.x, o.y);
+
+        // Проверка столкновения
+        if (rStarted && !rGameOver && Math.abs(o.x - runnerCat.x) < 34 && Math.abs(o.y - (runnerCat.y + 12)) < 28) {
+          rGameOver = true;
+          if (typeof playPurrSound === "function") playPurrSound();
+        }
+        if (o.x < -40) obstacles.splice(i, 1);
+      }
+
+      // Монетки и рыбки
+      for (let i = bonuses.length - 1; i >= 0; i--) {
+        const b = bonuses[i];
+        if (rStarted && !rGameOver) b.x -= speed;
+        rCtx.fillText(b.icon, b.x, b.y);
+
+        if (rStarted && !rGameOver && Math.hypot(b.x - runnerCat.x, b.y - (runnerCat.y - 10)) < 46) {
+          runCoins += b.val;
+          document.getElementById("rRunCoins").textContent = runCoins;
+          syncRunnerCoins(b.val);
+          if (typeof playLevelUpChime === "function") playLevelUpChime();
+          bonuses.splice(i, 1);
+          continue;
+        }
+        if (b.x < -40) bonuses.splice(i, 1);
+      }
+
+      // Экран окончания забега
+      if (rGameOver) {
+        rCtx.fillStyle = "rgba(255, 246, 238, 0.85)";
+        rCtx.fillRect(0, 0, 640, 310);
+        rCtx.fillStyle = "#5c4036";
+        rCtx.font = "bold 24px sans-serif";
+        rCtx.fillText("Ой, споткнулся! 🐾", 320, 120);
+        rCtx.font = "bold 16px sans-serif";
+        rCtx.fillStyle = "#e46e66";
+        rCtx.fillText("Заработано за забег: +" + runCoins + " 🪙", 320, 155);
+        rCtx.fillStyle = "#7d5d51";
+        rCtx.fillText("Нажмите на экран, чтобы бежать снова!", 320, 190);
+      }
+    }
+    requestAnimationFrame(runnerLoop);
+  }
+  runnerLoop();
+
+  rCanvas.addEventListener("pointerdown", function(e) {
+    e.preventDefault();
+    jumpCat();
+  });
+
+  window.addEventListener("keydown", function(e) {
+    if (e.code === "Space" && document.getElementById("runnerScreen")?.classList.contains("active")) {
+      e.preventDefault();
+      jumpCat();
+    }
+  });
+
+  document.getElementById("runnerGameBtn").addEventListener("click", () => {
+    resetRunner();
+    showScreen("runnerScreen");
+  });
+
+  document.getElementById("backFromRunnerBtn").addEventListener("click", () => {
+    rStarted = false;
+    showScreen("menuScreen");
+  });
+})();
+</script>
+<script>
+(function() {
+  // 1. Кнопка в главное меню
+  const menuBtns = document.querySelector(".menu-buttons");
+  if (menuBtns && !document.getElementById("boxesGameBtn")) {
+    const bBtn = document.createElement("button");
+    bBtn.className = "menu-btn secondary";
+    bBtn.id = "boxesGameBtn";
+    bBtn.textContent = "📦 В какой коробке котик?";
+    menuBtns.insertBefore(bBtn, document.getElementById("settingsBtn"));
+  }
+
+  // 2. Экран мини-игры с индикатором уровня сложности
+  const gameCard = document.querySelector(".game-card");
+  if (gameCard && !document.getElementById("boxesScreen")) {
+    const screen = document.createElement("div");
+    screen.id = "boxesScreen";
+    screen.className = "screen";
+    screen.innerHTML = `
+      <h1>📦 В какой коробке котик?</h1>
+      <p class="subtitle" id="boxesHint">Запомни, куда спрятался котик, и следи за коробками!</p>
+      <div style="font-weight:700;font-size:15px;margin-bottom:8px;">
+        🔥 Уровень: <span id="boxLvl" style="color:#e46e66;">1</span> &nbsp;|&nbsp; 
+        Серия: <span id="boxStreak">0</span> &nbsp;|&nbsp; 
+        Монетки: <span id="boxCoins">0</span> 🪙
+      </div>
+      <canvas id="boxesCanvas" width="640" height="310" style="width:100%;max-width:640px;height:auto;border-radius:22px;border:3px solid #f3d7c3;background:#fff9f3;cursor:pointer;display:block;margin:0 auto 12px;"></canvas>
+      <div style="display:flex;justify-content:center;gap:10px;">
+        <button class="mini-btn" id="boxesNextBtn">🔄 Новый раунд</button>
+        <button class="menu-btn" id="backFromBoxesBtn" style="padding:9px 22px;font-size:15px;">⬅️ В меню</button>
+      </div>
+    `;
+    gameCard.appendChild(screen);
+  }
+
+  const bxCanvas = document.getElementById("boxesCanvas");
+  const bxCtx = bxCanvas.getContext("2d");
+
+  const CAT_IDS = ["kuzya", "bananchik", "kokosik"];
+  const SLOTS = new Array(145, 320, 495);
+
+  let boxes = [
+    { id: 0, x: SLOTS[0], y: 195 },
+    { id: 1, x: SLOTS[1], y: 195 },
+    { id: 2, x: SLOTS[2], y: 195 }
+  ];
+
+  let hidingCat = { id: "kuzya", x: SLOTS[1], y: 170, purr: 0, celebrate: 0 };
+  let targetBoxId = 1;
+  let phase = "peek";
+  let swapsLeft = 0;
+  let swapPair = null;
+  let swapProgress = 0;
+  let boxLevel = 1;
+  let streak = 0;
+  let bxFrame = 0;
+
+  function syncBoxCoins(add) {
+    let total = Number(localStorage.getItem("kbk_coins") || 0) + (add || 0);
+    localStorage.setItem("kbk_coins", total);
+    ["boxCoins", "coinsHud", "wardrobeCoins", "bCoins", "rTotalCoins"].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.textContent = total;
+    });
+  }
+
+  function startBoxRound() {
+    boxes.forEach((b, i) => { b.x = SLOTS[i]; b.y = 195; });
+    targetBoxId = Math.floor(Math.random() * 3);
+    const catId = CAT_IDS[Math.floor(Math.random() * CAT_IDS.length)];
+    hidingCat = { id: catId, x: SLOTS[targetBoxId], y: 155, purr: 25, celebrate: 0 };
+    phase = "peek";
+    swapPair = null;
+
+    document.getElementById("boxLvl").textContent = boxLevel;
+    document.getElementById("boxesHint").textContent = "👀 Уровень " + boxLevel + ": смотри, куда спрятался котик!";
+
+    // Чем выше уровень, тем меньше времени на подглядывание
+    const peekTime = Math.max(650, 1350 - (boxLevel - 1) * 90);
+
+    setTimeout(() => {
+      if (!document.getElementById("boxesScreen")?.classList.contains("active")) return;
+      phase = "shuffle";
+      // Увеличиваем количество перемешиваний с каждым уровнем (от 4 до 16)
+      swapsLeft = Math.min(16, 3 + boxLevel * 2);
+      document.getElementById("boxesHint").textContent = "🌀 Перемешиваем (" + swapsLeft + " раз)! Следи внимательно!";
+      nextSwap();
+    }, peekTime);
+  }
+
+  function nextSwap() {
+    if (swapsLeft <= 0) {
+      phase = "pick";
+      swapPair = null;
+      document.getElementById("boxesHint").textContent = "👆 Нажми на коробку с котиком!";
+      return;
+    }
+    swapsLeft--;
+    const a = Math.floor(Math.random() * 3);
+    let b = Math.floor(Math.random() * 3);
+    while (b === a) b = Math.floor(Math.random() * 3);
+
+    swapPair = {
+      boxA: boxes[a],
+      boxB: boxes[b],
+      startX_A: boxes[a].x,
+      startX_B: boxes[b].x
+    };
+    swapProgress = 0;
+  }
+
+  function drawCardboardBox(ctx, x, y, isOpen) {
+    ctx.save();
+    ctx.translate(x, y);
+
+    ctx.fillStyle = "#c89666";
+    ctx.fillRect(-52, -38, 104, 76);
+
+    ctx.fillStyle = "#e1b382";
+    ctx.strokeStyle = "#9e6b3b";
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.roundRect(-55, -25, 110, 72, 10);
+    ctx.fill(); ctx.stroke();
+
+    ctx.fillStyle = "#d4a373";
+    if (isOpen) {
+      ctx.beginPath();
+      ctx.moveTo(-55, -25); ctx.lineTo(-72, -45); ctx.lineTo(-10, -45); ctx.lineTo(-2, -25);
+      ctx.fill(); ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(55, -25); ctx.lineTo(72, -45); ctx.lineTo(10, -45); ctx.lineTo(2, -25);
+      ctx.fill(); ctx.stroke();
+    } else {
+      ctx.beginPath();
+      ctx.roundRect(-58, -34, 116, 16, 6);
+      ctx.fill(); ctx.stroke();
+    }
+
+    ctx.font = "22px serif";
+    ctx.textAlign = "center";
+    ctx.fillText("🐾", 0, 18);
+
+    ctx.restore();
+  }
+
+  function boxesLoop() {
+    bxFrame++;
+    const scr = document.getElementById("boxesScreen");
+    if (scr && scr.classList.contains("active")) {
+      bxCtx.clearRect(0, 0, bxCanvas.width, bxCanvas.height);
+
+      bxCtx.fillStyle = "#fff6ee";
+      bxCtx.fillRect(0, 0, 640, 230);
+      bxCtx.fillStyle = "#e8c3a5";
+      bxCtx.fillRect(0, 230, 640, 80);
+
+      // Скорость перемешивания растёт с каждым уровнем
+      if (phase === "shuffle" && swapPair) {
+        const stepSpeed = Math.min(0.16, 0.048 + (boxLevel - 1) * 0.013);
+        swapProgress += stepSpeed;
+        if (swapProgress >= 1) {
+          swapPair.boxA.x = swapPair.startX_B;
+          swapPair.boxB.x = swapPair.startX_A;
+          nextSwap();
+        } else {
+          const t = 0.5 - 0.5 * Math.cos(swapProgress * Math.PI);
+          const arc = Math.sin(swapProgress * Math.PI) * 34;
+          swapPair.boxA.x = swapPair.startX_A + (swapPair.startX_B - swapPair.startX_A) * t;
+          swapPair.boxA.y = 195 - arc;
+          swapPair.boxB.x = swapPair.startX_B + (swapPair.startX_A - swapPair.startX_B) * t;
+          swapPair.boxB.y = 195 + arc * 0.65;
+        }
+      }
+
+      const targetBox = boxes.find(b => b.id === targetBoxId);
+      if (targetBox) hidingCat.x = targetBox.x;
+
+      if (hidingCat.purr > 0) hidingCat.purr--;
+      if (hidingCat.celebrate > 0) hidingCat.celebrate--;
+
+      if (phase === "peek" || phase === "reveal") {
+        hidingCat.y = (targetBox ? targetBox.y : 195) - 42;
+        if (typeof renderCatSprite === "function") {
+          renderCatSprite(bxCtx, hidingCat, bxFrame, 0.68, false, false);
+        }
+      }
+
+      boxes.forEach(b => {
+        const open = (phase === "peek" || phase === "reveal") && b.id === targetBoxId;
+        drawCardboardBox(bxCtx, b.x, b.y, open);
+      });
+    }
+    requestAnimationFrame(boxesLoop);
+  }
+  boxesLoop();
+
+  bxCanvas.addEventListener("click", function(e) {
+    if (phase !== "pick") return;
+    const rect = bxCanvas.getBoundingClientRect();
+    const mx = (e.clientX - rect.left) * (bxCanvas.width / rect.width);
+    const my = (e.clientY - rect.top) * (bxCanvas.height / rect.height);
+
+    boxes.forEach(b => {
+      if (Math.abs(mx - b.x) < 62 && Math.abs(my - b.y) < 55) {
+        phase = "reveal";
+        if (b.id === targetBoxId) {
+          streak++;
+          const reward = 10 + boxLevel * 3;
+          boxLevel++;
+          document.getElementById("boxStreak").textContent = streak;
+          document.getElementById("boxLvl").textContent = boxLevel;
+          syncBoxCoins(reward);
+          hidingCat.celebrate = 50;
+          hidingCat.purr = 50;
+          document.getElementById("boxesHint").textContent = "🎉 Верно! +" + reward + " 🪙! Переходим на Уровень " + boxLevel + "!";
+          if (typeof playLevelUpChime === "function") playLevelUpChime();
+          setTimeout(startBoxRound, 1400);
+        } else {
+          streak = 0;
+          boxLevel = Math.max(1, boxLevel - 1);
+          document.getElementById("boxStreak").textContent = "0";
+          document.getElementById("boxLvl").textContent = boxLevel;
+          document.getElementById("boxesHint").textContent = "😿 Ой, пусто! Откат на Уровень " + boxLevel + ". Попробуй снова!";
+          if (typeof playPurrSound === "function") playPurrSound();
+        }
+      }
+    });
+  });
+
+  document.getElementById("boxesNextBtn").addEventListener("click", startBoxRound);
+
+  document.getElementById("boxesGameBtn").addEventListener("click", () => {
+    syncBoxCoins(0);
+    startBoxRound();
+    showScreen("boxesScreen");
+  });
+
+  document.getElementById("backFromBoxesBtn").addEventListener("click", () => showScreen("menuScreen"));
+})();
+</script>
+</body>
+</html>
